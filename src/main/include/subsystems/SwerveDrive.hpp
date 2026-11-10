@@ -18,7 +18,7 @@
 #include <networktables/NetworkTableInstance.h>
 #include <frc2/command/SubsystemBase.h>
 
-#include "Constants.h"
+#include "Constants.hpp"
 #include "SwerveModule.hpp"
 
 class SwerveDrive  : public frc2::SubsystemBase

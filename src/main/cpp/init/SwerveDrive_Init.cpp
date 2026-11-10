@@ -2,18 +2,50 @@
  * Implements the builder of the swerve drive object
  */
 
-#include "Constants.h"
+#include "Constants.hpp"
 #include "init/SwerveDrive_Init.hpp"
-#include <ctre/phoenix6/core/CoreTalonFX.hpp>
+#include <ctre/phoenix6/TalonFX.hpp>
+#include <ctre/phoenix6/CANcoder.hpp>
 #include <frc/Preferences.h>
 
+// Swerve Drive CAN Bus
+static ctre::phoenix6::CANBus NKCANBus{"NKCANivore"};
 
+// Front Left Motor Objects
+static ctre::phoenix6::hardware::TalonFX FL_Drive_Motor{CANIDValues::k_FrontLeftDriveMotorID, NKCANBus};
+static ctre::phoenix6::hardware::TalonFX FL_Steer_Motor{CANIDValues::k_FrontLeftTurnMotorID, NKCANBus};
+static ctre::phoenix6::hardware::CANcoder FL_Encoder{CANIDValues::k_FrontLeftEncoderID, NKCANBus};
 
+// Front Right Motor Objects
+static ctre::phoenix6::hardware::TalonFX FR_Drive_Motor{CANIDValues::k_FrontRightDriveMotorID, NKCANBus};
+static ctre::phoenix6::hardware::TalonFX FR_Steer_Motor{CANIDValues::k_FrontRightTurnMotorID, NKCANBus};
+static ctre::phoenix6::hardware::CANcoder FR_Encoder{CANIDValues::k_FrontRightEncoderID, NKCANBus};
+
+// Back Left Motor Objects
+static ctre::phoenix6::hardware::TalonFX BL_Drive_Motor{CANIDValues::k_BackLeftDriveMotorID, NKCANBus};
+static ctre::phoenix6::hardware::TalonFX BL_Steer_Motor{CANIDValues::k_BackLeftTurnMotorID, NKCANBus};
+static ctre::phoenix6::hardware::CANcoder BL_Encoder{CANIDValues::k_BackLeftEncoderID, NKCANBus};
+
+// Back Right Motor Objects
+static ctre::phoenix6::hardware::TalonFX BR_Drive_Motor{CANIDValues::k_BackRightDriveMotorID, NKCANBus};
+static ctre::phoenix6::hardware::TalonFX BR_Steer_Motor{CANIDValues::k_BackRightTurnMotorID, NKCANBus};
+static ctre::phoenix6::hardware::CANcoder BR_Encoder{CANIDValues::k_BackRightEncoderID, NKCANBus};
+
+// Create Config Object Functions
 static ctre::phoenix6::configs::Slot0Configs getDriveMotorSlot0Configs();
 static ctre::phoenix6::configs::Slot0Configs getSteerMotorSlot0Configs();
+static ctre::phoenix6::configs::CANcoderConfiguration getCANCoderConfig();
+
+// Create Swerve Module Functions
+static SwerveModule* GetFrontLeftSwerveModule();
+static SwerveModule* GetFrontRightSwerveModule();
+static SwerveModule* GetBackLeftSwerveModule();
+static SwerveModule* GetBackRightSwerveModule();
 
 SwerveDrive *GetSwerveDrive()
 {
+    
+    
     // Construct the Drive Motor object
     ctre::phoenix6::configs::TalonFXConfiguration driveConfig{};
     ctre::phoenix6::configs::TalonFXConfiguration steerConfig{};
@@ -21,6 +53,9 @@ SwerveDrive *GetSwerveDrive()
     // Get the motor Slot 0 configs
     driveConfig.Slot0 = getDriveMotorSlot0Configs();
     steerConfig.Slot0 = getSteerMotorSlot0Configs();
+
+    // Construct CANCoder Object
+
 
     return NULL;
 }
@@ -105,3 +140,35 @@ ctre::phoenix6::configs::Slot0Configs getSteerMotorSlot0Configs()
 
     return slot_config;
 }
+
+ctre::phoenix6::configs::CANcoderConfiguration getCANCoderConfig()
+{
+    ctre::phoenix6::configs::CANcoderConfiguration config{};
+
+    config.MagnetSensor.AbsoluteSensorDiscontinuityPoint = units::turn_t{0.5};
+    config.MagnetSensor.SensorDirection = ctre::phoenix6::signals::SensorDirectionValue::CounterClockwise_Positive;
+    // Each cancoder object will need to put in place the angle offset
+
+    return config;
+}
+
+static SwerveModule* GetFrontLeftSwerveModule()
+{
+    return NULL;
+}
+
+static SwerveModule* GetFrontRightSwerveModule()
+{
+    return NULL;
+}
+
+static SwerveModule* GetBackLeftSwerveModule()
+{
+    return NULL;
+}
+
+static SwerveModule* GetBackRightSwerveModule()
+{
+    return NULL;
+}
+

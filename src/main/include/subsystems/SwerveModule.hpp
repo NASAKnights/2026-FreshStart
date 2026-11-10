@@ -12,7 +12,7 @@
 #include <ctre/phoenix6/CANcoder.hpp>
 #include <ctre/phoenix6/TalonFX.hpp>
 
-#include "Constants.h"
+#include "Constants.hpp"
 
 /**
  * @brief Outlines the structure for a single Swerve Module
@@ -42,7 +42,7 @@ public:
   void SetDesiredState(frc::SwerveModuleState desiredState);
   void SetEncoderZero();
   void Reset();
-  void SwerveModuleThread();
+  void SwerveModulePeriodic();
 
 private:
   /// @brief The ID of the module. Should be unique among all modules
@@ -65,4 +65,6 @@ private:
   wpi::log::DoubleLogEntry m_driveMotorVoltageLog;
   wpi::log::DoubleLogEntry m_steerMotorCurrentLog;
   wpi::log::DoubleLogEntry m_steerMotorVoltageLog;
+
+  bool _state_changed_flag = false;
 };
