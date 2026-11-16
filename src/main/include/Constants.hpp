@@ -13,18 +13,34 @@
  * command-specific namespaces within this header, which can then be used where
  * they are needed.
  */
+#include <cstdint>
+#include <numbers>
 #include <string>
-#include <units/length.h>
-#include <units/velocity.h>
+#include <string_view>
+#include <ctre/phoenix6/signals/SpnEnums.hpp>
+#include <units/angle.h>
 #include <units/angular_velocity.h>
+#include <units/current.h>
+#include <units/length.h>
+#include <units/time.h>
+#include <units/velocity.h>
 
 namespace DriveConstants {
     inline constexpr units::meters_per_second_t k_maxTranslationalVelocity{4};
     inline constexpr units::radians_per_second_t k_maxRotationalVelocity{6};
+
+    // Swerve module IDs. Must be unique among all modules.
+    inline constexpr uint8_t k_FrontLeftModuleID = 1;
+
+    // Unique names used in each module's log and dashboard keys.
+    inline constexpr std::string_view k_FrontLeftModuleName = "FrontLeft";
+
+    // Orientation of each module relative to the robot's +x (forward) axis.
+    inline constexpr units::degree_t k_FrontLeftMountAngle{-45.0};
 } // namespace DriveConstants
 
 namespace PhysicalConstants {
-    inline constexpr units::meter_t k_swerveDriveWheelRadius{0.25};
+    inline constexpr units::meter_t k_swerveDriveWheelRadius{0.0508};
 } // namespace PhysicalConstants
 
 namespace CANIDValues {
@@ -45,16 +61,74 @@ namespace CANIDValues {
     const int k_BackRightEncoderID = 42;
 } // namespace CANIDValues
 
+namespace SwerveModuleConstants {
+    // SDS Mk5i R2 gearing. Reduction is wheel rot / motor rot.
+    inline constexpr double k_DriveReduction = (14.0 / 54.0) * (32.0 / 25.0) * (15.0 / 30.0);
+    inline constexpr double k_SteerReduction = 1.0 / 26.0;
+
+    // Gear ratio is motor rot / wheel rot.
+    inline constexpr double k_DriveGearRatio = 1.0 / k_DriveReduction;
+    inline constexpr double k_SteerGearRatio = 1.0 / k_SteerReduction;
+
+    inline constexpr ctre::phoenix6::signals::InvertedValue k_DriveMotorInverted =
+        ctre::phoenix6::signals::InvertedValue::Clockwise_Positive;
+    inline constexpr ctre::phoenix6::signals::InvertedValue k_SteerMotorInverted =
+        ctre::phoenix6::signals::InvertedValue::Clockwise_Positive;
+
+    inline constexpr ctre::phoenix6::signals::NeutralModeValue k_DriveNeutralMode =
+        ctre::phoenix6::signals::NeutralModeValue::Brake;
+    inline constexpr ctre::phoenix6::signals::NeutralModeValue k_SteerNeutralMode =
+        ctre::phoenix6::signals::NeutralModeValue::Brake;
+
+    // The CANcoder wraps at +/- this many turns.
+    inline constexpr units::turn_t k_CANcoderDiscontinuityPoint{0.5};
+    inline constexpr ctre::phoenix6::signals::SensorDirectionValue k_CANcoderSensorDirection =
+        ctre::phoenix6::signals::SensorDirectionValue::CounterClockwise_Positive;
+
+    // Steer position comes from the CANcoder directly (1 CANcoder rot = 1 wheel steer rot)
+    inline constexpr double k_SteerSensorToMechanismRatio = 1.0;
+
+    // Closed loop gain slot used for both motors
+    inline constexpr int k_ClosedLoopSlot = 0;
+
+    inline constexpr units::ampere_t k_DriveSupplyCurrentLimit{80.0};
+    inline constexpr units::ampere_t k_DriveSupplyCurrentLowerLimit{35.0};
+    inline constexpr units::second_t k_DriveSupplyCurrentLowerTime{0.1};
+
+    inline constexpr units::ampere_t k_SteerSupplyCurrentLimit{30.0};
+    inline constexpr units::ampere_t k_SteerSupplyCurrentLowerLimit{25.0};
+    inline constexpr units::second_t k_SteerSupplyCurrentLowerTime{0.1};
+
+    // Timeout used for every device config Apply/Refresh, SetPosition and signal wait.
+    inline constexpr units::second_t k_ConfigTimeout{0.1};
+
+    // Telemetry names. Network table paths must not contain spaces.
+    inline constexpr std::string_view k_LogRootPath = "/Swerve/Module/";
+    inline constexpr std::string_view k_DriveCurrentLogName = "/DriveMotorCurrent";
+    inline constexpr std::string_view k_DriveVoltageLogName = "/DriveMotorVoltage";
+    inline constexpr std::string_view k_SteerCurrentLogName = "/SteerMotorCurrent";
+    inline constexpr std::string_view k_SteerVoltageLogName = "/SteerMotorVoltage";
+
+    inline constexpr std::string_view k_DashboardPrefix = "Swerve/";
+    inline constexpr std::string_view k_ReportedAngleKey = "/ReportedAngle";
+    inline constexpr std::string_view k_CANcoderAngleKey = "/CANcoderAngle";
+    inline constexpr std::string_view k_VelocityKey = "/Velocity";
+    inline constexpr std::string_view k_RotationsKey = "/Rotations";
+} // namespace SwerveModuleConstants
+
 namespace MotorConstants {
     namespace SwerveModule {
         namespace DriveMotor {
             // Describe the initial values of the PID loop
-            const double k_P = 1.0;
+            // Ported from RumbleBot, where they were tuned per MOTOR rotation. The drive motor now
+            // reports WHEEL rotations (motor rot = wheel rot * gear ratio), so the per-rotation
+            // gains are scaled by the gear ratio. Still need real tuning on the Mk5i.
+            const double k_P = 0.2 * SwerveModuleConstants::k_DriveGearRatio;
             const double k_I = 0.0;
             const double k_D = 0.0;
-            const double k_S = 0.0;
-            const double k_V = 0.0;
-            const double k_A = 0.0;
+            const double k_S = 0.02496863326;                                  // Volts
+            const double k_V = 0.1089791826 * SwerveModuleConstants::k_DriveGearRatio; // Volts / (wheel rot / s)
+            const double k_A = 0.0;                                            // Volts / (wheel rot / s^2)
 
             // The names of the preferences that will store drive motor PID
             inline constexpr std::string_view k_PPrefKey {"SwerveDriveConst_P"};
@@ -67,9 +141,9 @@ namespace MotorConstants {
 
         namespace SteerMotor {
             // Describe the initial values of the PID loop
-            const double k_P = 1.0;
+            const double k_P = 120.0;
             const double k_I = 0.0;
-            const double k_D = 0.0;
+            const double k_D = 0.37;
             const double k_S = 0.0;
             const double k_V = 0.0;
             const double k_A = 0.0;

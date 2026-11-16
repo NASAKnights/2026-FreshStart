@@ -2,6 +2,8 @@
 
 #pragma once
 
+#include <string>
+
 #include <ctre/phoenix6/CANcoder.hpp>
 #include <ctre/phoenix6/TalonFX.hpp>
 #include <frc/geometry/Rotation2d.h>
@@ -11,6 +13,8 @@
 #include <wpi/DataLog.h>
 #include <ctre/phoenix6/CANcoder.hpp>
 #include <ctre/phoenix6/TalonFX.hpp>
+
+#include <units/angle.h>
 
 #include "Constants.hpp"
 
@@ -28,6 +32,9 @@ public:
    * @brief Main Constructor
    *
    * @param module_id The ID of the Swerve Module. Should be unique among all swerve modules
+   * @param name Optional unique name used in log and dashboard keys (e.g. "FrontLeft").
+   *             Must not contain spaces (it becomes part of a network table path).
+   *             Defaults to the module ID as a string when empty.
    */
   SwerveModule(uint8_t module_id,
                ctre::phoenix6::hardware::TalonFX &drive_motor,
@@ -36,7 +43,17 @@ public:
                double angle_offset,
                double drive_gear_ratio,
                double steer_gear_ratio,
-               double wheel_radius);
+               double wheel_radius,
+               std::string name = "");
+
+  /**
+   * @brief Computes the CANcoder MagnetOffset that makes the sensor read 0 at its current position.
+   *
+   * The absolute reading already includes the current offset, so the new offset is
+   * (current offset - current reading), wrapped into [-0.5, 0.5) turns.
+   */
+  static units::turn_t ComputeZeroedMagnetOffset(units::turn_t currentMagnetOffset,
+                                                 units::turn_t currentAbsolutePosition);
 
   frc::SwerveModuleState GetCurrentState();
   void SetDesiredState(frc::SwerveModuleState desiredState);
@@ -45,8 +62,14 @@ public:
   void SwerveModulePeriodic();
 
 private:
+  /// @brief Wheel circumference in meters, from the wheel radius
+  double WheelCircumference() const;
+
   /// @brief The ID of the module. Should be unique among all modules
   uint8_t m_id;
+
+  /// @brief Unique name used in log and dashboard keys. Defaults to the module ID.
+  std::string m_name;
 
   /// @brief The gear ratio between the drive motor and the wheel.
   double m_driveGearRatio;

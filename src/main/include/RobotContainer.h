@@ -8,7 +8,7 @@
 #include <frc2/command/button/CommandXboxController.h>
 
 #include "Constants.hpp"
-#include "subsystems/SwerveDrive.hpp"
+#include "subsystems/SwerveModule.hpp"
 
 /**
  * This class is where the bulk of the robot should be declared.  Since
@@ -21,11 +21,14 @@ class RobotContainer {
  public:
   RobotContainer();
 
+  /// Called every robot loop. Runs the parts that the command scheduler does not.
+  void Periodic();
+
  private:
   // Replace with CommandPS4Controller or CommandJoystick if needed
 
   // The robot's subsystems are defined here...
-  SwerveDrive* m_swerve_drive;
+  SwerveModule* m_front_left_module;
 
   void ConfigureBindings();
 };

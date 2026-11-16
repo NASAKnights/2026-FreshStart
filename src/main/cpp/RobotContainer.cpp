@@ -4,14 +4,10 @@
 
 #include "RobotContainer.h"
 
-#include <frc2/command/button/Trigger.h>
-
-#include "commands/Autos.h"
-#include "commands/ExampleCommand.h"
-
 void RobotContainer::ConfigureBindings() {
   // Configure your trigger bindings here
+}
 
-  // Schedule `ExampleMethodCommand` when the Xbox controller's B button is
-  // pressed, cancelling on release.
+void RobotContainer::Periodic() {
+  m_front_left_module->SwerveModulePeriodic();
 }

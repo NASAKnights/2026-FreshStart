@@ -9,7 +9,7 @@
 
 RobotContainer::RobotContainer() {
   // Initialize all of your commands and subsystems here
-  this->m_swerve_drive = GetSwerveDrive();
+  this->m_front_left_module = GetFrontLeftSwerveModule();
 
   // Configure the button bindings
   ConfigureBindings();
