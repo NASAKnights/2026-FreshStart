@@ -185,3 +185,10 @@ compile_commands.json
 
 # Eclipse generated file for annotation processors
 .factorypath
+
+# Backup copies of NetworkTables values written by the simulator
+*.bck
+
+# Simulator and Glass settings saved in the project folder
+simgui-ds.json
+.Glass/

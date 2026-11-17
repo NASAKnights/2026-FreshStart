@@ -64,7 +64,9 @@ void Robot::SimulationInit() {}
 /**
  * This function is called periodically whilst in simulation.
  */
-void Robot::SimulationPeriodic() {}
+void Robot::SimulationPeriodic() {
+  m_container.SimulationPeriodic();
+}
 
 #ifndef RUNNING_FRC_TESTS
 int main() {

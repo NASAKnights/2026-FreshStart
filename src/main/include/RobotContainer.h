@@ -4,6 +4,7 @@
 
 #pragma once
 
+#include <frc/Timer.h>
 #include <frc2/command/CommandPtr.h>
 #include <frc2/command/button/CommandXboxController.h>
 
@@ -24,6 +25,9 @@ class RobotContainer {
   /// Called every robot loop. Runs the parts that the command scheduler does not.
   void Periodic();
 
+  /// Called every robot loop in simulation. Steps the physics simulation.
+  void SimulationPeriodic();
+
  private:
   // Replace with CommandPS4Controller or CommandJoystick if needed
 
@@ -31,4 +35,12 @@ class RobotContainer {
   SwerveModule* m_front_left_module;
 
   void ConfigureBindings();
+
+  // TEMPORARY: demo loop that cycles the module through speeds and angles in simulation.
+  // Remove when button bindings exist.
+  void DemoPeriodic();
+  void ApplyDemoStep();
+  frc::Timer m_demoTimer;
+  size_t m_demoStep = 0;
+  bool m_demoStarted = false;
 };

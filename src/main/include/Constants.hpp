@@ -13,15 +13,18 @@
  * command-specific namespaces within this header, which can then be used where
  * they are needed.
  */
+#include <array>
 #include <cstdint>
 #include <numbers>
 #include <string>
 #include <string_view>
+#include <ctre/phoenix6/sim/ChassisReference.hpp>
 #include <ctre/phoenix6/signals/SpnEnums.hpp>
 #include <units/angle.h>
 #include <units/angular_velocity.h>
 #include <units/current.h>
 #include <units/length.h>
+#include <units/moment_of_inertia.h>
 #include <units/time.h>
 #include <units/velocity.h>
 
@@ -102,7 +105,7 @@ namespace SwerveModuleConstants {
     // Timeout used for every device config Apply/Refresh, SetPosition and signal wait.
     inline constexpr units::second_t k_ConfigTimeout{0.1};
 
-    // Telemetry names. Network table paths must not contain spaces.
+    // Telemetry names. Network table paths must not contain spaces. The unit is part of the name.
     inline constexpr std::string_view k_LogRootPath = "/Swerve/Module/";
     inline constexpr std::string_view k_DriveCurrentLogName = "/DriveMotorCurrent";
     inline constexpr std::string_view k_DriveVoltageLogName = "/DriveMotorVoltage";
@@ -110,11 +113,33 @@ namespace SwerveModuleConstants {
     inline constexpr std::string_view k_SteerVoltageLogName = "/SteerMotorVoltage";
 
     inline constexpr std::string_view k_DashboardPrefix = "Swerve/";
-    inline constexpr std::string_view k_ReportedAngleKey = "/ReportedAngle";
-    inline constexpr std::string_view k_CANcoderAngleKey = "/CANcoderAngle";
-    inline constexpr std::string_view k_VelocityKey = "/Velocity";
-    inline constexpr std::string_view k_RotationsKey = "/Rotations";
+    inline constexpr std::string_view k_ReportedAngleKey = "/ReportedAngle_deg";
+    inline constexpr std::string_view k_CANcoderAngleKey = "/CANcoderAngle_deg";
+    inline constexpr std::string_view k_VelocityKey = "/Velocity_rps";
+    inline constexpr std::string_view k_VelocityMpsKey = "/Velocity_mps";
+    inline constexpr std::string_view k_DesiredAngleKey = "/DesiredAngle_deg";
+    inline constexpr std::string_view k_DesiredVelocityKey = "/DesiredVelocity_mps";
+
+    // Simulation
+    inline constexpr units::kilogram_square_meter_t k_SimDriveMomentOfInertia{0.025};
+    inline constexpr units::kilogram_square_meter_t k_SimSteerMomentOfInertia{0.004};
+    inline constexpr units::second_t k_SimLoopPeriod{0.02};
+    inline constexpr ctre::phoenix6::sim::ChassisReference k_SimSteerOrientation =
+        ctre::phoenix6::sim::ChassisReference::Clockwise_Positive;
 } // namespace SwerveModuleConstants
+
+// TEMPORARY: values for the simulation demo loop. Remove when button bindings exist.
+namespace DemoConstants {
+    // All positive so a direction change is obvious
+    inline constexpr std::array<units::meters_per_second_t, 5> k_DemoSpeeds{
+        0.5_mps, 1.0_mps, 2.0_mps, 3.0_mps, 3.5_mps};
+
+    // 45 -> -135 is a 180 degree jump, to check the wheel reverses instead of rotating
+    inline constexpr std::array<units::degree_t, 6> k_DemoAngles{
+        0_deg, 90_deg, 180_deg, -90_deg, 45_deg, -135_deg};
+
+    inline constexpr units::second_t k_DemoStepPeriod{2.0};
+} // namespace DemoConstants
 
 namespace MotorConstants {
     namespace SwerveModule {
@@ -124,7 +149,7 @@ namespace MotorConstants {
             // reports WHEEL rotations (motor rot = wheel rot * gear ratio), so the per-rotation
             // gains are scaled by the gear ratio. Still need real tuning on the Mk5i.
             const double k_P = 0.2 * SwerveModuleConstants::k_DriveGearRatio;
-            const double k_I = 0.0;
+            const double k_I = 0.5; // small integral term to remove the steady speed error
             const double k_D = 0.0;
             const double k_S = 0.02496863326;                                  // Volts
             const double k_V = 0.1089791826 * SwerveModuleConstants::k_DriveGearRatio; // Volts / (wheel rot / s)
@@ -143,7 +168,7 @@ namespace MotorConstants {
             // Describe the initial values of the PID loop
             const double k_P = 120.0;
             const double k_I = 0.0;
-            const double k_D = 0.37;
+            const double k_D = 0.5; // was 0.37, raised a little to damp the steer
             const double k_S = 0.0;
             const double k_V = 0.0;
             const double k_A = 0.0;
