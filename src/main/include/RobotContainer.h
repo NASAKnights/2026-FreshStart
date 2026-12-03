@@ -6,6 +6,7 @@
 
 #include <frc/Timer.h>
 #include <frc2/command/CommandPtr.h>
+#include <frc2/command/Commands.h>
 #include <frc2/command/button/CommandXboxController.h>
 
 #include "Constants.hpp"
@@ -33,6 +34,9 @@ class RobotContainer {
 
   // The robot's subsystems are defined here...
   SwerveModule* m_front_left_module;
+
+  // Dashboard button (shows up in Glass) that captures the current wheel angle as zero
+  frc2::CommandPtr m_zeroEncodersCommand{frc2::cmd::None()};
 
   void ConfigureBindings();
 

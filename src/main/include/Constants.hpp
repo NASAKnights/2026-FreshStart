@@ -76,7 +76,7 @@ namespace SwerveModuleConstants {
     inline constexpr ctre::phoenix6::signals::InvertedValue k_DriveMotorInverted =
         ctre::phoenix6::signals::InvertedValue::Clockwise_Positive;
     inline constexpr ctre::phoenix6::signals::InvertedValue k_SteerMotorInverted =
-        ctre::phoenix6::signals::InvertedValue::Clockwise_Positive;
+        ctre::phoenix6::signals::InvertedValue::CounterClockwise_Positive;
 
     inline constexpr ctre::phoenix6::signals::NeutralModeValue k_DriveNeutralMode =
         ctre::phoenix6::signals::NeutralModeValue::Brake;
@@ -130,9 +130,10 @@ namespace SwerveModuleConstants {
 
 // TEMPORARY: values for the simulation demo loop. Remove when button bindings exist.
 namespace DemoConstants {
+    // Evenly spaced steps, capped at 1.0 m/s for the first hardware runs.
     // All positive so a direction change is obvious
     inline constexpr std::array<units::meters_per_second_t, 5> k_DemoSpeeds{
-        0.5_mps, 1.0_mps, 2.0_mps, 3.0_mps, 3.5_mps};
+        0.2_mps, 0.4_mps, 0.6_mps, 0.8_mps, 1.0_mps};
 
     // 45 -> -135 is a 180 degree jump, to check the wheel reverses instead of rotating
     inline constexpr std::array<units::degree_t, 6> k_DemoAngles{
@@ -148,12 +149,13 @@ namespace MotorConstants {
             // Ported from RumbleBot, where they were tuned per MOTOR rotation. The drive motor now
             // reports WHEEL rotations (motor rot = wheel rot * gear ratio), so the per-rotation
             // gains are scaled by the gear ratio. Still need real tuning on the Mk5i.
+            // If tuning, change the Preferences in Glass and then restart the Rio to apply
             const double k_P = 0.2 * SwerveModuleConstants::k_DriveGearRatio;
-            const double k_I = 0.5; // small integral term to remove the steady speed error
+            const double k_I = 0.5;
             const double k_D = 0.0;
-            const double k_S = 0.02496863326;                                  // Volts
-            const double k_V = 0.1089791826 * SwerveModuleConstants::k_DriveGearRatio; // Volts / (wheel rot / s)
-            const double k_A = 0.0;                                            // Volts / (wheel rot / s^2)
+            const double k_S = 0.02496863326;                                  
+            const double k_V = 0.1089791826 * SwerveModuleConstants::k_DriveGearRatio;
+            const double k_A = 0.0;     
 
             // The names of the preferences that will store drive motor PID
             inline constexpr std::string_view k_PPrefKey {"SwerveDriveConst_P"};
@@ -166,10 +168,11 @@ namespace MotorConstants {
 
         namespace SteerMotor {
             // Describe the initial values of the PID loop
-            const double k_P = 120.0;
+            // If tuning, change the Preferences in Glass and then restart the Rio. 
+            const double k_P = 100.0;
             const double k_I = 0.0;
-            const double k_D = 0.5; // was 0.37, raised a little to damp the steer
-            const double k_S = 0.0;
+            const double k_D = 0.5; 
+            const double k_S = 0.1;
             const double k_V = 0.0;
             const double k_A = 0.0;
 

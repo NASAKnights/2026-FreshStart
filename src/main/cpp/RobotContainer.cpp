@@ -4,12 +4,19 @@
 
 #include "RobotContainer.h"
 
+#include <frc/DriverStation.h>
 #include <frc/RobotBase.h>
+#include <frc/smartdashboard/SmartDashboard.h>
 #include <frc/geometry/Rotation2d.h>
 #include <frc/kinematics/SwerveModuleState.h>
 
 void RobotContainer::ConfigureBindings() {
-  // Configure your trigger bindings here
+  // Dashboard button: point the wheel straight ahead, then press this to set the CANcoder zero.
+  // Allowed while disabled, since that is when you would do it.
+  m_zeroEncodersCommand = frc2::cmd::RunOnce([this] { m_front_left_module->SetEncoderZero(); })
+                              .IgnoringDisable(true)
+                              .WithName("Zero Encoders");
+  frc::SmartDashboard::PutData("Swerve/Zero Encoders", m_zeroEncodersCommand.get());
 }
 
 void RobotContainer::Periodic() {
@@ -23,9 +30,17 @@ void RobotContainer::SimulationPeriodic() {
 
 // TEMPORARY: remove when button bindings exist.
 void RobotContainer::DemoPeriodic() {
-  // Only run in simulation. On a real robot this would spin the wheel on boot.
+  // On a real robot, only run while enabled in teleop. When that stops, stop the wheel and
+  // rewind the demo so it starts from the first (slowest) step on the next enable.
   if constexpr (!frc::RobotBase::IsSimulation()) {
-    return;
+    if (!frc::DriverStation::IsTeleopEnabled()) {
+      if (m_demoStarted) {
+        m_front_left_module->Reset();
+        m_demoStarted = false;
+        m_demoStep = 0;
+      }
+      return;
+    }
   }
 
   // First time through: start the timer and apply the first step

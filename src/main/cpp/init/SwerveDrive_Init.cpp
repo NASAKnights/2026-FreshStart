@@ -10,7 +10,9 @@
 #include <frc/Preferences.h>
 
 // Swerve Drive CAN Bus
-static ctre::phoenix6::CANBus NKCANBus{"NKCANivore"};
+// TEMPORARY: no CANivore on this test setup, so use the roboRIO's built-in CAN bus.
+// static ctre::phoenix6::CANBus NKCANBus{"NKCANivore"};
+static ctre::phoenix6::CANBus NKCANBus = ctre::phoenix6::CANBus::RoboRIO();
 
 // Front Left Motor Objects
 static ctre::phoenix6::hardware::TalonFX FL_Drive_Motor{CANIDValues::k_FrontLeftDriveMotorID, NKCANBus};
@@ -184,6 +186,18 @@ ctre::phoenix6::configs::Slot0Configs getSteerMotorSlot0Configs()
         MotorConstants::SwerveModule::SteerMotor::k_DPrefKey,
         MotorConstants::SwerveModule::SteerMotor::k_D);
 
+    frc::Preferences::InitDouble(
+        MotorConstants::SwerveModule::SteerMotor::k_SPrefKey,
+        MotorConstants::SwerveModule::SteerMotor::k_S);
+
+    frc::Preferences::InitDouble(
+        MotorConstants::SwerveModule::SteerMotor::k_VPrefKey,
+        MotorConstants::SwerveModule::SteerMotor::k_V);
+
+    frc::Preferences::InitDouble(
+        MotorConstants::SwerveModule::SteerMotor::k_APrefKey,
+        MotorConstants::SwerveModule::SteerMotor::k_A);
+
     // Save the preference to the config
     slot_config.kP = frc::Preferences::GetDouble(
         MotorConstants::SwerveModule::SteerMotor::k_PPrefKey);
@@ -193,6 +207,15 @@ ctre::phoenix6::configs::Slot0Configs getSteerMotorSlot0Configs()
 
     slot_config.kD = frc::Preferences::GetDouble(
         MotorConstants::SwerveModule::SteerMotor::k_DPrefKey);
+
+    slot_config.kS = frc::Preferences::GetDouble(
+        MotorConstants::SwerveModule::SteerMotor::k_SPrefKey);
+
+    slot_config.kV = frc::Preferences::GetDouble(
+        MotorConstants::SwerveModule::SteerMotor::k_VPrefKey);
+
+    slot_config.kA = frc::Preferences::GetDouble(
+        MotorConstants::SwerveModule::SteerMotor::k_APrefKey);
 
     return slot_config;
 }
