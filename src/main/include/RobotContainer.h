@@ -4,6 +4,8 @@
 
 #pragma once
 
+#include <vector>
+
 #include <frc/Timer.h>
 #include <frc2/command/CommandPtr.h>
 #include <frc2/command/Commands.h>
@@ -33,7 +35,8 @@ class RobotContainer {
   // Replace with CommandPS4Controller or CommandJoystick if needed
 
   // The robot's subsystems are defined here...
-  SwerveModule* m_front_left_module;
+  // Every swerve module on the robot. All of them get the same commands.
+  std::vector<SwerveModule*> m_modules;
 
   // Dashboard button (shows up in Glass) that captures the current wheel angle as zero
   frc2::CommandPtr m_zeroEncodersCommand{frc2::cmd::None()};

@@ -11,3 +11,6 @@ SwerveDrive* GetSwerveDrive();
 
 /// @brief Builds and configures the front left swerve module. Ownership passes to the caller.
 SwerveModule* GetFrontLeftSwerveModule();
+
+/// @brief Builds and configures the front right swerve module. Ownership passes to the caller.
+SwerveModule* GetFrontRightSwerveModule();

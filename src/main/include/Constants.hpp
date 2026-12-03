@@ -34,12 +34,15 @@ namespace DriveConstants {
 
     // Swerve module IDs. Must be unique among all modules.
     inline constexpr uint8_t k_FrontLeftModuleID = 1;
+    inline constexpr uint8_t k_FrontRightModuleID = 2;
 
     // Unique names used in each module's log and dashboard keys.
     inline constexpr std::string_view k_FrontLeftModuleName = "FrontLeft";
+    inline constexpr std::string_view k_FrontRightModuleName = "FrontRight";
 
     // Orientation of each module relative to the robot's +x (forward) axis.
     inline constexpr units::degree_t k_FrontLeftMountAngle{-45.0};
+    inline constexpr units::degree_t k_FrontRightMountAngle{45.0};
 } // namespace DriveConstants
 
 namespace PhysicalConstants {
@@ -47,18 +50,22 @@ namespace PhysicalConstants {
 } // namespace PhysicalConstants
 
 namespace CANIDValues {
+    // Correspond to color Red
     const int k_FrontLeftDriveMotorID = 10;
     const int k_FrontLeftTurnMotorID = 11;
     const int k_FrontLeftEncoderID = 12;
 
+    // Correspond to color Blue
     const int k_FrontRightDriveMotorID = 20;
     const int k_FrontRightTurnMotorID = 21;
     const int k_FrontRightEncoderID = 22;
 
+    // Correspond to color Green
     const int k_BackLeftDriveMotorID = 30;
     const int k_BackLeftTurnMotorID = 31;
     const int k_BackLeftEncoderID = 32;
 
+    // Correspond to color Yellow
     const int k_BackRightDriveMotorID = 40;
     const int k_BackRightTurnMotorID = 41;
     const int k_BackRightEncoderID = 42;

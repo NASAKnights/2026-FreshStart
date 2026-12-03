@@ -43,7 +43,6 @@ static ctre::phoenix6::configs::TalonFXConfiguration getSteerMotorConfig(int enc
 static void applyCANCoderConfig(ctre::phoenix6::hardware::CANcoder &encoder);
 
 // Create Swerve Module Functions
-static SwerveModule* GetFrontRightSwerveModule();
 static SwerveModule* GetBackLeftSwerveModule();
 static SwerveModule* GetBackRightSwerveModule();
 
@@ -252,9 +251,25 @@ SwerveModule* GetFrontLeftSwerveModule()
         std::string(DriveConstants::k_FrontLeftModuleName));
 }
 
-static SwerveModule* GetFrontRightSwerveModule()
+SwerveModule* GetFrontRightSwerveModule()
 {
-    return NULL;
+    FR_Drive_Motor.GetConfigurator().Apply(getDriveMotorConfig(), SwerveModuleConstants::k_ConfigTimeout);
+    FR_Steer_Motor.GetConfigurator().Apply(
+        getSteerMotorConfig(FR_Encoder.GetDeviceID()), SwerveModuleConstants::k_ConfigTimeout);
+    applyCANCoderConfig(FR_Encoder);
+
+    FR_Drive_Motor.SetPosition(0_tr, SwerveModuleConstants::k_ConfigTimeout);
+
+    return new SwerveModule(
+        DriveConstants::k_FrontRightModuleID,
+        FR_Drive_Motor,
+        FR_Steer_Motor,
+        FR_Encoder,
+        DriveConstants::k_FrontRightMountAngle.value(),
+        SwerveModuleConstants::k_DriveGearRatio,
+        SwerveModuleConstants::k_SteerGearRatio,
+        PhysicalConstants::k_swerveDriveWheelRadius.value(),
+        std::string(DriveConstants::k_FrontRightModuleName));
 }
 
 static SwerveModule* GetBackLeftSwerveModule()

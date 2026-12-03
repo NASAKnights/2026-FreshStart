@@ -11,9 +11,13 @@
 #include <frc/kinematics/SwerveModuleState.h>
 
 void RobotContainer::ConfigureBindings() {
-  // Dashboard button: point the wheel straight ahead, then press this to set the CANcoder zero.
+  // Dashboard button: point every wheel straight ahead, then press this to set the CANcoder zero.
   // Allowed while disabled, since that is when you would do it.
-  m_zeroEncodersCommand = frc2::cmd::RunOnce([this] { m_front_left_module->SetEncoderZero(); })
+  m_zeroEncodersCommand = frc2::cmd::RunOnce([this] {
+                                for (auto* module : m_modules) {
+                                  module->SetEncoderZero();
+                                }
+                              })
                               .IgnoringDisable(true)
                               .WithName("Zero Encoders");
   frc::SmartDashboard::PutData("Swerve/Zero Encoders", m_zeroEncodersCommand.get());
@@ -21,11 +25,15 @@ void RobotContainer::ConfigureBindings() {
 
 void RobotContainer::Periodic() {
   DemoPeriodic();
-  m_front_left_module->SwerveModulePeriodic();
+  for (auto* module : m_modules) {
+    module->SwerveModulePeriodic();
+  }
 }
 
 void RobotContainer::SimulationPeriodic() {
-  m_front_left_module->SimulationPeriodic();
+  for (auto* module : m_modules) {
+    module->SimulationPeriodic();
+  }
 }
 
 // TEMPORARY: remove when button bindings exist.
@@ -35,7 +43,9 @@ void RobotContainer::DemoPeriodic() {
   if constexpr (!frc::RobotBase::IsSimulation()) {
     if (!frc::DriverStation::IsTeleopEnabled()) {
       if (m_demoStarted) {
-        m_front_left_module->Reset();
+        for (auto* module : m_modules) {
+          module->Reset();
+        }
         m_demoStarted = false;
         m_demoStep = 0;
       }
@@ -64,5 +74,7 @@ void RobotContainer::ApplyDemoStep() {
   const auto speed = DemoConstants::k_DemoSpeeds[m_demoStep % DemoConstants::k_DemoSpeeds.size()];
   const auto angle = DemoConstants::k_DemoAngles[m_demoStep % DemoConstants::k_DemoAngles.size()];
 
-  m_front_left_module->SetDesiredState({speed, frc::Rotation2d{angle}});
+  for (auto* module : m_modules) {
+    module->SetDesiredState({speed, frc::Rotation2d{angle}});
+  }
 }
