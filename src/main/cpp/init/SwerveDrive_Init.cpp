@@ -43,8 +43,6 @@ static ctre::phoenix6::configs::TalonFXConfiguration getSteerMotorConfig(int enc
 static void applyCANCoderConfig(ctre::phoenix6::hardware::CANcoder &encoder);
 
 // Create Swerve Module Functions
-static SwerveModule* GetBackLeftSwerveModule();
-static SwerveModule* GetBackRightSwerveModule();
 
 SwerveDrive *GetSwerveDrive()
 {
@@ -272,13 +270,45 @@ SwerveModule* GetFrontRightSwerveModule()
         std::string(DriveConstants::k_FrontRightModuleName));
 }
 
-static SwerveModule* GetBackLeftSwerveModule()
+SwerveModule* GetBackLeftSwerveModule()
 {
-    return NULL;
+    BL_Drive_Motor.GetConfigurator().Apply(getDriveMotorConfig(), SwerveModuleConstants::k_ConfigTimeout);
+    BL_Steer_Motor.GetConfigurator().Apply(
+        getSteerMotorConfig(BL_Encoder.GetDeviceID()), SwerveModuleConstants::k_ConfigTimeout);
+    applyCANCoderConfig(BL_Encoder);
+
+    BL_Drive_Motor.SetPosition(0_tr, SwerveModuleConstants::k_ConfigTimeout);
+
+    return new SwerveModule(
+        DriveConstants::k_BackLeftModuleID,
+        BL_Drive_Motor,
+        BL_Steer_Motor,
+        BL_Encoder,
+        DriveConstants::k_BackLeftMountAngle.value(),
+        SwerveModuleConstants::k_DriveGearRatio,
+        SwerveModuleConstants::k_SteerGearRatio,
+        PhysicalConstants::k_swerveDriveWheelRadius.value(),
+        std::string(DriveConstants::k_BackLeftModuleName));
 }
 
-static SwerveModule* GetBackRightSwerveModule()
+SwerveModule* GetBackRightSwerveModule()
 {
-    return NULL;
+    BR_Drive_Motor.GetConfigurator().Apply(getDriveMotorConfig(), SwerveModuleConstants::k_ConfigTimeout);
+    BR_Steer_Motor.GetConfigurator().Apply(
+        getSteerMotorConfig(BR_Encoder.GetDeviceID()), SwerveModuleConstants::k_ConfigTimeout);
+    applyCANCoderConfig(BR_Encoder);
+
+    BR_Drive_Motor.SetPosition(0_tr, SwerveModuleConstants::k_ConfigTimeout);
+
+    return new SwerveModule(
+        DriveConstants::k_BackRightModuleID,
+        BR_Drive_Motor,
+        BR_Steer_Motor,
+        BR_Encoder,
+        DriveConstants::k_BackRightMountAngle.value(),
+        SwerveModuleConstants::k_DriveGearRatio,
+        SwerveModuleConstants::k_SteerGearRatio,
+        PhysicalConstants::k_swerveDriveWheelRadius.value(),
+        std::string(DriveConstants::k_BackRightModuleName));
 }
 

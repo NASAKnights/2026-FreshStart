@@ -35,14 +35,20 @@ namespace DriveConstants {
     // Swerve module IDs. Must be unique among all modules.
     inline constexpr uint8_t k_FrontLeftModuleID = 1;
     inline constexpr uint8_t k_FrontRightModuleID = 2;
+    inline constexpr uint8_t k_BackLeftModuleID = 3;
+    inline constexpr uint8_t k_BackRightModuleID = 4;
 
     // Unique names used in each module's log and dashboard keys.
     inline constexpr std::string_view k_FrontLeftModuleName = "FrontLeft";
     inline constexpr std::string_view k_FrontRightModuleName = "FrontRight";
+    inline constexpr std::string_view k_BackLeftModuleName = "BackLeft";
+    inline constexpr std::string_view k_BackRightModuleName = "BackRight";
 
     // Orientation of each module relative to the robot's +x (forward) axis.
     inline constexpr units::degree_t k_FrontLeftMountAngle{-45.0};
     inline constexpr units::degree_t k_FrontRightMountAngle{45.0};
+    inline constexpr units::degree_t k_BackLeftMountAngle{-135.0};
+    inline constexpr units::degree_t k_BackRightMountAngle{135.0};
 } // namespace DriveConstants
 
 namespace PhysicalConstants {
