@@ -1,87 +1,96 @@
-/**
- * @brief Declares the Swerve Drive class and interface
- * 
- * Includes all Swerve Modules, and the command interface of how to control the drivebase
- */
-
- // Copyright (c) FRC Team 122. All Rights Reserved.
+// Copyright (c) FRC Team 122. All Rights Reserved.
 
 #pragma once
 
-#include <ctre/phoenix6/Pigeon2.hpp>
+#include <array>
+
 #include <frc/kinematics/ChassisSpeeds.h>
 #include <frc/kinematics/SwerveDriveKinematics.h>
-#include <frc/kinematics/SwerveDriveOdometry.h>
 #include <frc/kinematics/SwerveModulePosition.h>
 #include <frc/kinematics/SwerveModuleState.h>
-#include <frc/controller/PIDController.h>
-#include <networktables/NetworkTableInstance.h>
 #include <frc2/command/SubsystemBase.h>
+#include <networktables/StructArrayTopic.h>
+#include <networktables/StructTopic.h>
 
 #include "Constants.hpp"
-#include "SwerveModule.hpp"
+#include "subsystems/SwerveModule.hpp"
 
-class SwerveDrive  : public frc2::SubsystemBase
+/**
+ * @brief The four swerve modules combined into one drivebase.
+ *
+ * Turns a wanted chassis motion into four module commands, and four module measurements back
+ * into chassis-level facts. It does only what exists because there are four modules. It has no
+ * gyro, pose estimate, field-relative driving or joystick handling; those belong to classes built
+ * on top of this one.
+ *
+ * Module order everywhere is front-left, front-right, back-left, back-right. Module positions
+ * come from DriveConstants::k_ModuleOffsets, which is checked at compile time.
+ *
+ * The drive does not own the modules. They must outlive it. As a SubsystemBase, the command
+ * scheduler runs Periodic() every loop (and SimulationPeriodic() in simulation), and that also
+ * runs the modules, so nothing else needs to tick them.
+ */
+class SwerveDrive : public frc2::SubsystemBase
 {
 public:
-  SwerveDrive(ctre::phoenix6::CANBus canBus);
+  /**
+   * @brief Builds the drive around four already built modules.
+   *
+   * @param frontLeft The front-left module
+   * @param frontRight The front-right module
+   * @param backLeft The back-left module
+   * @param backRight The back-right module
+   */
+  SwerveDrive(SwerveModule &frontLeft, SwerveModule &frontRight, SwerveModule &backLeft, SwerveModule &backRight);
 
   /**
-   * Will be called periodically whenever the CommandScheduler runs.
+   * @brief Runs once per loop: limits acceleration toward the target, commands the modules,
+   *        runs them, and publishes telemetry.
    */
   void Periodic() override;
 
-  /**
-   * Will be called perodically by the scheduler when simulation runs.
-   */
+  /// @brief Steps the physics simulation of every module. Simulation only.
   void SimulationPeriodic() override;
 
-  void Drive(frc::ChassisSpeeds);
+  /**
+   * @brief Sets the chassis speeds to drive at.
+   *
+   * Only stores the target. The next Periodic() moves the real speeds toward it, limited by the
+   * maximum acceleration, and desaturated to the maximum wheel speed. The target stays until it
+   * is replaced.
+   *
+   * @param robotRelative Wanted speeds, relative to the robot (+x forward, +y left, +omega CCW)
+   */
+  void Drive(frc::ChassisSpeeds robotRelative);
 
-  frc::Rotation2d GetHeading();
-  void ResetHeading();
-  void ResetDriveEncoders();
-  void EnableDrive();
-  void DisableDrive();
+  /// @brief The speed and direction each wheel is actually moving and pointing, in module order.
+  std::array<frc::SwerveModuleState, 4> GetModuleStates();
 
+  /// @brief How far each wheel has rolled and which way it points, in module order. For odometry.
   std::array<frc::SwerveModulePosition, 4> GetModulePositions();
 
-  void ResetPose(frc::Pose2d position);
+  /// @brief The chassis speeds the wheels are actually producing, relative to the robot.
+  frc::ChassisSpeeds GetChassisSpeeds();
 
-  frc::Pose2d GetPose();
-
-  void UpdateOdometry();
-  frc::ChassisSpeeds getRobotRelativeSpeeds();
-
-  void InitializePID();
-  void SetReference(frc::Pose2d);
-  void Strafe(frc::ChassisSpeeds speeds, double angle);
-
-  void PublishOdometry(frc::Pose2d);
-  void PrintNetworkTablseValues();
-  void PeriodicShuffleboard();
-  void ShuffleboardInit();
+  /// @brief The kinematics for this drive's wheel layout.
+  const frc::SwerveDriveKinematics<4> &GetKinematics() const;
 
 private:
-  units::meters_per_second_t m_currentMaxSpeed = 4.0_mps;
+  /// @brief The four modules in order front-left, front-right, back-left, back-right
+  std::array<SwerveModule *, 4> m_modules;
 
-  ctre::phoenix6::CANBus m_canBus;
-  ctre::phoenix6::hardware::Pigeon2 m_pigeon;
+  frc::SwerveDriveKinematics<4> m_kinematics;
 
-  std::array<SwerveModule, 4> modules;
-  frc::SwerveDriveKinematics<4U> kSwerveKinematics;
+  /// @brief The speeds wanted by the last Drive() call
+  frc::ChassisSpeeds m_target;
 
-  frc::ChassisSpeeds speeds;
-  frc::PIDController pidX;
-  frc::PIDController pidY;
-  frc::PIDController pidRot;
+  /// @brief The speeds commanded last loop. Starting point for the acceleration limit.
+  frc::ChassisSpeeds m_lastCommanded;
 
-  nt::NetworkTableInstance networkTableInst;
+  /// @brief The module states sent to the modules last loop (after limiting and desaturation)
+  std::array<frc::SwerveModuleState, 4> m_desiredStates;
 
-  std::shared_ptr<nt::NetworkTable> poseTable;
-
-  /* Simulation */
-  frc::Timer m_simTimer;
-  ctre::phoenix6::sim::Pigeon2SimState m_pigeonSim;
-  frc::Rotation2d m_simAngle;
+  nt::StructArrayPublisher<frc::SwerveModuleState> m_measuredStatesPublisher;
+  nt::StructArrayPublisher<frc::SwerveModuleState> m_desiredStatesPublisher;
+  nt::StructPublisher<frc::ChassisSpeeds> m_chassisSpeedsPublisher;
 };
