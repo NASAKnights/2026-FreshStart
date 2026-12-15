@@ -93,20 +93,17 @@ TEST_F(SwerveModuleSimTest, OpposingAngleFlipsDriveInsteadOfRotating)
     EXPECT_LT(SpeedMps(), 0.0);              // reversed the drive instead
 }
 
-TEST_F(SwerveModuleSimTest, PositionDistanceTracksMeasuredSpeed)
+TEST_F(SwerveModuleSimTest, PositionDistanceGrowsWhileDriving)
 {
-    // The sign is not asserted on its own: the simulated steer can settle half a turn off, which
-    // makes the module reverse the drive. Distance must still follow the measured speed.
     module->SetDesiredState({2_mps, frc::Rotation2d{0_deg}});
     Step(k_SettleTicks);
 
     const double d0 = module->GetPosition().distance.value();
-    Step(50); // one second
+    Step(50); // one second at 2 m/s
     const double d1 = module->GetPosition().distance.value();
-    const double speed = SpeedMps();
 
-    EXPECT_GT(std::abs(speed), 1.0);
-    EXPECT_NEAR(d1 - d0, speed * 1.0, 0.3);
+    EXPECT_GT(d0, 0.0);
+    EXPECT_NEAR(d1 - d0, 2.0, 0.3);
 }
 
 TEST_F(SwerveModuleSimTest, PositionAngleMatchesState)

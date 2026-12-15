@@ -72,10 +72,19 @@ SwerveModule::SwerveModule(uint8_t module_id,
         m_driveMotor.GetSimState().SetMotorType(sim::TalonFXSimState::MotorType::KrakenX60);
         m_steerMotor.GetSimState().SetMotorType(sim::TalonFXSimState::MotorType::KrakenX60);
 
-        // The steer motor is mounted facing the opposite way to the CANcoder (it is configured
-        // inverted), so the simulated steer motor needs the same orientation. Without it the
-        // fused CANcoder feedback has the wrong sign and the steer runs away.
-        m_steerMotor.GetSimState().Orientation = SwerveModuleConstants::k_SimSteerOrientation;
+        // The steer motor and the CANcoder keep the default sim Orientation. Both are fed from
+        // the same simulated steer shaft, and the configured motor invert and CANcoder
+        // SensorDirection already handle each device's own direction. Giving them different
+        // Orientations makes the steer loop push away from its target, so the wheel settles
+        // half a turn from where it was told to point.
+        //
+        // REMINDER: the steer motor's Orientation used to be set to Clockwise_Positive here,
+        // because the motor direction had to be reversed before the steer would converge.
+        // If the steer starts backtracking (driving away from its target) again, do not flip
+        // only the steer motor's Orientation. Change the matching property too, so the motor
+        // and the CANcoder still agree: m_steerEncoder.GetSimState().Orientation, or the real
+        // device settings SwerveModuleConstants::k_SteerMotorInverted and
+        // k_CANcoderSensorDirection. Flipping only one side reintroduces the half-turn error.
     }
 }
 

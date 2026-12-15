@@ -18,7 +18,6 @@
 #include <numbers>
 #include <string>
 #include <string_view>
-#include <ctre/phoenix6/sim/ChassisReference.hpp>
 #include <ctre/phoenix6/signals/SpnEnums.hpp>
 #include <units/acceleration.h>
 #include <units/angle.h>
@@ -163,8 +162,6 @@ namespace SwerveModuleConstants {
     inline constexpr units::kilogram_square_meter_t k_SimDriveMomentOfInertia{0.025};
     inline constexpr units::kilogram_square_meter_t k_SimSteerMomentOfInertia{0.004};
     inline constexpr units::second_t k_SimLoopPeriod{0.02};
-    inline constexpr ctre::phoenix6::sim::ChassisReference k_SimSteerOrientation =
-        ctre::phoenix6::sim::ChassisReference::Clockwise_Positive;
 } // namespace SwerveModuleConstants
 
 // TEMPORARY: values for the simulation demo loop. Remove when button bindings exist.
