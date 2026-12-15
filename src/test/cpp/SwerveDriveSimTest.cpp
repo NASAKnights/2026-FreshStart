@@ -11,6 +11,8 @@
 #include <frc/simulation/DriverStationSim.h>
 #include <networktables/NetworkTableInstance.h>
 #include <networktables/StructArrayTopic.h>
+#include <frc/geometry/Rotation2d.h>
+#include <units/angle.h>
 #include <units/angular_velocity.h>
 #include <units/velocity.h>
 
@@ -151,4 +153,86 @@ TEST_F(SwerveDriveSimTest, TelemetryIsPublished)
     Step(2);
 
     EXPECT_EQ(subscriber.Get().size(), 4u);
+}
+
+namespace {
+// Distance between two wheel angles in degrees, treating a and a + 180 as the same direction
+// (a module may point either way and reverse its drive instead)
+double AngleErrorMod180(const frc::Rotation2d &actual, double expectedDegrees)
+{
+    double diff = std::fmod((actual - frc::Rotation2d{units::degree_t{expectedDegrees}}).Degrees().value(), 180.0);
+    if (diff > 90.0)
+    {
+        diff -= 180.0;
+    }
+    if (diff < -90.0)
+    {
+        diff += 180.0;
+    }
+    return std::abs(diff);
+}
+} // namespace
+
+TEST_F(SwerveDriveSimTest, StopBrakesToZero)
+{
+    drive->Drive({2_mps, 0_mps, 0_rad_per_s});
+    Step(k_SettleTicks);
+    drive->Stop();
+    Step(k_SettleTicks);
+
+    EXPECT_LT(std::abs(Measured().vx.value()), 0.1);
+}
+
+TEST_F(SwerveDriveSimTest, XLockPointsWheelsInAnX)
+{
+    drive->XLock();
+    Step(k_SettleTicks);
+
+    // Each wheel points along the line from the robot center through it: FL and BR on one
+    // diagonal (45 deg), FR and BL on the other (-45 deg). Order is FL, FR, BL, BR.
+    const double expected[4] = {45.0, -45.0, -45.0, 45.0};
+    const auto states = drive->GetModuleStates();
+    for (size_t i = 0; i < 4; i++)
+    {
+        EXPECT_LT(AngleErrorMod180(states[i].angle, expected[i]), 3.0) << "module " << i;
+        EXPECT_LT(std::abs(states[i].speed.value()), 0.1) << "module " << i;
+    }
+}
+
+TEST_F(SwerveDriveSimTest, DriveReleasesXLock)
+{
+    drive->XLock();
+    Step(k_SettleTicks);
+    drive->Drive({1_mps, 0_mps, 0_rad_per_s});
+    Step(k_SettleTicks);
+
+    EXPECT_NEAR(Measured().vx.value(), 1.0, 0.1);
+}
+
+TEST_F(SwerveDriveSimTest, DisabledClearsTarget)
+{
+    drive->Drive({1_mps, 0_mps, 0_rad_per_s});
+    Step(100);
+
+    frc::sim::DriverStationSim::SetEnabled(false);
+    frc::sim::DriverStationSim::NotifyNewData();
+    Step(5);
+    frc::sim::DriverStationSim::SetEnabled(true);
+    frc::sim::DriverStationSim::NotifyNewData();
+    Step(k_SettleTicks);
+
+    // The 1 m/s target must not come back after the robot is enabled again
+    EXPECT_LT(std::abs(Measured().vx.value()), 0.1);
+}
+
+TEST_F(SwerveDriveSimTest, ZeroEncodersKeepsWheelsStraight)
+{
+    drive->ZeroEncoders();
+    drive->Stop();
+    Step(k_ResetTicks);
+
+    for (const auto &state : drive->GetModuleStates())
+    {
+        EXPECT_LT(AngleErrorMod180(state.angle, 0.0), 5.0);
+    }
 }

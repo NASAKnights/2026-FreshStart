@@ -46,6 +46,9 @@ public:
   /**
    * @brief Runs once per loop: limits acceleration toward the target, commands the modules,
    *        runs them, and publishes telemetry.
+   *
+   * While the robot is disabled the target is cleared and the acceleration limit restarts from
+   * the measured speeds, so an old target never comes back when the robot is enabled again.
    */
   void Periodic() override;
 
@@ -62,6 +65,24 @@ public:
    * @param robotRelative Wanted speeds, relative to the robot (+x forward, +y left, +omega CCW)
    */
   void Drive(frc::ChassisSpeeds robotRelative);
+
+  /// @brief Sets a zero target. The robot slows to a stop at the maximum acceleration.
+  void Stop();
+
+  /**
+   * @brief Points the wheels in an X with zero speed, so the robot is hard to push.
+   *
+   * Each wheel points along the line from the robot's center through it. Holds until the next
+   * Drive() or Stop(), or until the robot is disabled.
+   */
+  void XLock();
+
+  /**
+   * @brief Captures every module's current steer angle as its zero point.
+   *
+   * Line all four wheels up straight ahead first. Calls SetEncoderZero() on each module.
+   */
+  void ZeroEncoders();
 
   /// @brief The speed and direction each wheel is actually moving and pointing, in module order.
   std::array<frc::SwerveModuleState, 4> GetModuleStates();
@@ -86,6 +107,9 @@ private:
 
   /// @brief The speeds commanded last loop. Starting point for the acceleration limit.
   frc::ChassisSpeeds m_lastCommanded;
+
+  /// @brief True while the wheels are held in an X
+  bool m_xLock = false;
 
   /// @brief The module states sent to the modules last loop (after limiting and desaturation)
   std::array<frc::SwerveModuleState, 4> m_desiredStates;

@@ -2,6 +2,8 @@
 
 #include "subsystems/SwerveDrive.hpp"
 
+#include <frc/DriverStation.h>
+#include <frc/geometry/Rotation2d.h>
 #include <frc/geometry/Translation2d.h>
 #include <networktables/NetworkTableInstance.h>
 #include <units/length.h>
@@ -35,14 +37,38 @@ SwerveDrive::SwerveDrive(SwerveModule &frontLeft, SwerveModule &frontRight, Swer
 
 void SwerveDrive::Periodic()
 {
-    // Move the commanded speeds toward the target without exceeding the acceleration limits
-    m_lastCommanded = LimitAcceleration(m_lastCommanded, m_target, DriveConstants::k_LoopPeriod,
-                                        DriveConstants::k_maxAcceleration,
-                                        DriveConstants::k_maxAngularAcceleration);
+    // While disabled, forget the target and restart the limit from where the robot really is,
+    // so enabling never resumes an old command
+    if (frc::DriverStation::IsDisabled())
+    {
+        m_target = frc::ChassisSpeeds{};
+        m_lastCommanded = GetChassisSpeeds();
+        m_xLock = false;
+    }
 
-    // Turn them into wheel commands, scaled down together if any wheel would be too fast
-    wpi::array<frc::SwerveModuleState, 4> states = m_kinematics.ToSwerveModuleStates(m_lastCommanded);
-    m_kinematics.DesaturateWheelSpeeds(&states, DriveConstants::k_maxTranslationalVelocity);
+    wpi::array<frc::SwerveModuleState, 4> states{wpi::empty_array};
+    if (m_xLock)
+    {
+        // Point each wheel along the line from the center through it, with no speed
+        for (size_t i = 0; i < states.size(); i++)
+        {
+            const auto &offset = DriveConstants::k_ModuleOffsets[i];
+            states[i] = frc::SwerveModuleState{0_mps, frc::Rotation2d{offset.x, offset.y}};
+        }
+        // Releasing the lock starts from the real speeds
+        m_lastCommanded = GetChassisSpeeds();
+    }
+    else
+    {
+        // Move the commanded speeds toward the target without exceeding the acceleration limits
+        m_lastCommanded = LimitAcceleration(m_lastCommanded, m_target, DriveConstants::k_LoopPeriod,
+                                            DriveConstants::k_maxAcceleration,
+                                            DriveConstants::k_maxAngularAcceleration);
+
+        // Turn them into wheel commands, scaled down together if any wheel would be too fast
+        states = m_kinematics.ToSwerveModuleStates(m_lastCommanded);
+        m_kinematics.DesaturateWheelSpeeds(&states, DriveConstants::k_maxTranslationalVelocity);
+    }
 
     for (size_t i = 0; i < m_modules.size(); i++)
     {
@@ -71,6 +97,25 @@ void SwerveDrive::SimulationPeriodic()
 void SwerveDrive::Drive(frc::ChassisSpeeds robotRelative)
 {
     m_target = robotRelative;
+    m_xLock = false;
+}
+
+void SwerveDrive::Stop()
+{
+    Drive(frc::ChassisSpeeds{});
+}
+
+void SwerveDrive::XLock()
+{
+    m_xLock = true;
+}
+
+void SwerveDrive::ZeroEncoders()
+{
+    for (auto *module : m_modules)
+    {
+        module->SetEncoderZero();
+    }
 }
 
 std::array<frc::SwerveModuleState, 4> SwerveDrive::GetModuleStates()
