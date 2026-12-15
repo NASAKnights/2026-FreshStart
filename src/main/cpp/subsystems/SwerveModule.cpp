@@ -33,7 +33,6 @@ SwerveModule::SwerveModule(uint8_t module_id,
                            ctre::phoenix6::hardware::TalonFX &drive_motor,
                            ctre::phoenix6::hardware::TalonFX &steer_motor,
                            ctre::phoenix6::hardware::CANcoder &steer_encoder,
-                           double angle_offset,
                            double drive_gear_ratio,
                            double steer_gear_ratio,
                            double wheel_radius,
@@ -42,7 +41,6 @@ SwerveModule::SwerveModule(uint8_t module_id,
                                                   m_driveGearRatio(drive_gear_ratio),
                                                   m_wheelRadius(wheel_radius),
                                                   m_steerGearRatio(steer_gear_ratio),
-                                                  m_angleOffset(angle_offset),
                                                   m_driveMotor(drive_motor),
                                                   m_steerMotor(steer_motor),
                                                   m_steerEncoder(steer_encoder),
@@ -95,6 +93,15 @@ frc::SwerveModuleState SwerveModule::GetCurrentState()
     const frc::Rotation2d angle{units::radian_t{m_steerMotor.GetPosition().GetValue()}};
 
     return frc::SwerveModuleState{units::meters_per_second_t{wheel_rps * WheelCircumference()}, angle};
+}
+
+frc::SwerveModulePosition SwerveModule::GetPosition()
+{
+    // The drive motor reports wheel rotations
+    const double wheel_rotations = m_driveMotor.GetPosition().GetValue().value();
+    const frc::Rotation2d angle{units::radian_t{m_steerMotor.GetPosition().GetValue()}};
+
+    return frc::SwerveModulePosition{units::meter_t{wheel_rotations * WheelCircumference()}, angle};
 }
 
 void SwerveModule::SetDesiredState(frc::SwerveModuleState desiredState)

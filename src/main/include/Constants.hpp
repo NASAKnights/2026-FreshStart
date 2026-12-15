@@ -75,11 +75,6 @@ namespace DriveConstants {
     // (+x forward, +y left). Derived from k_WheelCoordinates.
     inline constexpr SwerveGeometry::Quad k_ModuleOffsets = SwerveGeometry::ToRobotFrame(k_WheelCoordinates);
 
-    // Orientation of each module relative to the robot's +x (forward) axis.
-    inline constexpr units::degree_t k_FrontLeftMountAngle{-45.0};
-    inline constexpr units::degree_t k_FrontRightMountAngle{45.0};
-    inline constexpr units::degree_t k_BackLeftMountAngle{-135.0};
-    inline constexpr units::degree_t k_BackRightMountAngle{135.0};
 } // namespace DriveConstants
 
 namespace PhysicalConstants {

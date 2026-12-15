@@ -7,6 +7,7 @@
 #include <ctre/phoenix6/CANcoder.hpp>
 #include <ctre/phoenix6/TalonFX.hpp>
 #include <frc/geometry/Rotation2d.h>
+#include <frc/kinematics/SwerveModulePosition.h>
 #include <frc/kinematics/SwerveModuleState.h>
 #include <frc/simulation/DCMotorSim.h>
 #include <frc/simulation/SimDeviceSim.h>
@@ -48,9 +49,6 @@ public:
    *                    this object.
    * @param steer_encoder The CANcoder on the steer shaft, used to read the wheel's absolute
    *                      angle. Must outlive this object.
-   * @param angle_offset The module's mounting angle relative to the robot's +x (forward) axis,
-   *                     in degrees. Only stored for now; the swerve drive will use it. It is
-   *                     not the CANcoder zero point (see SetEncoderZero()).
    * @param drive_gear_ratio Drive motor rotations per wheel rotation
    * @param steer_gear_ratio Steer motor rotations per steer shaft rotation
    * @param wheel_radius Radius of the wheel, in meters
@@ -62,7 +60,6 @@ public:
                ctre::phoenix6::hardware::TalonFX &drive_motor,
                ctre::phoenix6::hardware::TalonFX &steer_motor,
                ctre::phoenix6::hardware::CANcoder &steer_encoder,
-               double angle_offset,
                double drive_gear_ratio,
                double steer_gear_ratio,
                double wheel_radius,
@@ -90,6 +87,17 @@ public:
    * @return The measured wheel speed (meters per second) and steer angle
    */
   frc::SwerveModuleState GetCurrentState();
+
+  /**
+   * @brief Reads how far the wheel has rolled and which way it points, for odometry.
+   *
+   * The distance is how far the wheel has rolled along the floor since the drive motor's
+   * position was last zeroed (at start-up): wheel rotations times the wheel circumference.
+   * Odometry adds up the change in this value each loop.
+   *
+   * @return The rolled distance (meters) and the steer angle
+   */
+  frc::SwerveModulePosition GetPosition();
 
   /**
    * @brief Sets the speed and direction the wheel should have.
@@ -160,9 +168,6 @@ private:
 
   /// @brief The gear ratio between the steer motor and the steer shaft (motor rotations per shaft rotation)
   double m_steerGearRatio;
-
-  /// @brief The module's mounting angle relative to the robot's +x axis, in degrees. Stored only.
-  double m_angleOffset;
 
   /// @brief The most recent (already optimized) state that was asked for
   frc::SwerveModuleState m_desiredState;
