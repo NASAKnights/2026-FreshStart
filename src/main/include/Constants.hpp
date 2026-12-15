@@ -20,7 +20,9 @@
 #include <string_view>
 #include <ctre/phoenix6/sim/ChassisReference.hpp>
 #include <ctre/phoenix6/signals/SpnEnums.hpp>
+#include <units/acceleration.h>
 #include <units/angle.h>
+#include <units/angular_acceleration.h>
 #include <units/angular_velocity.h>
 #include <units/current.h>
 #include <units/length.h>
@@ -33,6 +35,15 @@
 namespace DriveConstants {
     inline constexpr units::meters_per_second_t k_maxTranslationalVelocity{4};
     inline constexpr units::radians_per_second_t k_maxRotationalVelocity{6};
+
+    // Largest change of chassis speed per second. These must not exceed what the drive motors can
+    // actually deliver (checked by hand). PLACEHOLDERS, deliberately conservative for the first
+    // hardware runs. Raise them only after measuring the real robot.
+    inline constexpr units::meters_per_second_squared_t k_maxAcceleration{3.0};
+    inline constexpr units::radians_per_second_squared_t k_maxAngularAcceleration{6.0};
+
+    // Robot loop period, used as dt when limiting acceleration.
+    inline constexpr units::second_t k_LoopPeriod{0.02};
 
     // Swerve module IDs. Must be unique among all modules.
     inline constexpr uint8_t k_FrontLeftModuleID = 1;
