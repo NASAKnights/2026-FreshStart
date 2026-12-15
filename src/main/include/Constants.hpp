@@ -28,6 +28,8 @@
 #include <units/time.h>
 #include <units/velocity.h>
 
+#include "SwerveGeometry.hpp"
+
 namespace DriveConstants {
     inline constexpr units::meters_per_second_t k_maxTranslationalVelocity{4};
     inline constexpr units::radians_per_second_t k_maxRotationalVelocity{6};
@@ -43,6 +45,24 @@ namespace DriveConstants {
     inline constexpr std::string_view k_FrontRightModuleName = "FrontRight";
     inline constexpr std::string_view k_BackLeftModuleName = "BackLeft";
     inline constexpr std::string_view k_BackRightModuleName = "BackRight";
+
+    // Wheel coordinates in meters, in the order front-left, front-right, back-left, back-right.
+    // Any shared frame works, even a rotated one, as long as the layout is a rectangle and the
+    // order is right (checked at compile time below). PLACEHOLDER: a 0.55 m square. Replace with
+    // measured values.
+    inline constexpr SwerveGeometry::Quad k_WheelCoordinates{
+        {{0.55, 0.55}, {0.55, 0.0}, {0.0, 0.55}, {0.0, 0.0}}};
+
+    // Tolerance for the geometry checks, in meters.
+    inline constexpr double k_GeometryTolerance = 1e-3;
+
+    static_assert(SwerveGeometry::IsValid(k_WheelCoordinates, k_GeometryTolerance),
+                  "k_WheelCoordinates must be a rectangle listed front-left, front-right, back-left, "
+                  "back-right, so that front-left -> front-right -> back-right -> back-left runs clockwise.");
+
+    // Each wheel's position relative to the robot's center, in the robot frame
+    // (+x forward, +y left). Derived from k_WheelCoordinates.
+    inline constexpr SwerveGeometry::Quad k_ModuleOffsets = SwerveGeometry::ToRobotFrame(k_WheelCoordinates);
 
     // Orientation of each module relative to the robot's +x (forward) axis.
     inline constexpr units::degree_t k_FrontLeftMountAngle{-45.0};
