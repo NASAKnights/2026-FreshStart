@@ -2,11 +2,14 @@
 
 #include "subsystems/SwerveDrive.hpp"
 
+#include <algorithm>
+
 #include <frc/DriverStation.h>
 #include <frc/geometry/Rotation2d.h>
 #include <frc/geometry/Translation2d.h>
 #include <networktables/NetworkTableInstance.h>
 #include <units/length.h>
+#include <units/math.h>
 #include <wpi/array.h>
 
 #include "subsystems/AccelerationLimiter.hpp"
@@ -60,8 +63,9 @@ void SwerveDrive::Periodic()
     }
     else
     {
-        // Move the commanded speeds toward the target without exceeding the acceleration limits
-        m_lastCommanded = LimitAcceleration(m_lastCommanded, m_target, DriveConstants::k_LoopPeriod,
+        // Move the commanded speeds toward what the drive can actually do, without exceeding the
+        // acceleration limits. Limiting toward an unreachable target would wind up and delay braking.
+        m_lastCommanded = LimitAcceleration(m_lastCommanded, Achievable(m_target), DriveConstants::k_LoopPeriod,
                                             DriveConstants::k_maxAcceleration,
                                             DriveConstants::k_maxAngularAcceleration);
 
@@ -84,6 +88,30 @@ void SwerveDrive::Periodic()
     m_measuredStatesPublisher.Set(GetModuleStates());
     m_desiredStatesPublisher.Set(m_desiredStates);
     m_chassisSpeedsPublisher.Set(GetChassisSpeeds());
+}
+
+frc::ChassisSpeeds SwerveDrive::Achievable(const frc::ChassisSpeeds &target) const
+{
+    frc::ChassisSpeeds capped = target;
+
+    // Rotation within its maximum
+    capped.omega = std::clamp(capped.omega, -DriveConstants::k_maxRotationalVelocity,
+                              DriveConstants::k_maxRotationalVelocity);
+
+    // Translation within its maximum, keeping the direction
+    const auto translation = units::math::hypot(capped.vx, capped.vy);
+    if (translation > DriveConstants::k_maxTranslationalVelocity)
+    {
+        const double scale = (DriveConstants::k_maxTranslationalVelocity / translation).value();
+        capped.vx *= scale;
+        capped.vy *= scale;
+    }
+
+    // Together, translation and rotation can still ask a wheel for more than it can do.
+    // Scale the wheels down together, then read back the chassis speeds that produces.
+    wpi::array<frc::SwerveModuleState, 4> states = m_kinematics.ToSwerveModuleStates(capped);
+    m_kinematics.DesaturateWheelSpeeds(&states, DriveConstants::k_maxTranslationalVelocity);
+    return m_kinematics.ToChassisSpeeds(states);
 }
 
 void SwerveDrive::SimulationPeriodic()

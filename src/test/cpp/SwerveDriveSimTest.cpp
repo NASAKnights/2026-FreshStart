@@ -3,12 +3,15 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <string>
+#include <string_view>
 #include <thread>
 
 #include <ctre/phoenix6/unmanaged/Unmanaged.hpp>
 #include <frc/kinematics/ChassisSpeeds.h>
 #include <frc/kinematics/SwerveModuleState.h>
 #include <frc/simulation/DriverStationSim.h>
+#include <frc/smartdashboard/SmartDashboard.h>
 #include <networktables/NetworkTableInstance.h>
 #include <networktables/StructArrayTopic.h>
 #include <frc/geometry/Rotation2d.h>
@@ -237,7 +240,7 @@ TEST_F(SwerveDriveSimTest, ZeroEncodersKeepsWheelsStraight)
     }
 }
 
-TEST(SwerveDriveFactoryTest, GetSwerveDriveBuildsAWorkingDrive)
+TEST(SwerveDriveFactoryTest, GetSwerveDriveWiresModulesInOrder)
 {
     frc::sim::DriverStationSim::SetEnabled(true);
     frc::sim::DriverStationSim::NotifyNewData();
@@ -246,7 +249,8 @@ TEST(SwerveDriveFactoryTest, GetSwerveDriveBuildsAWorkingDrive)
     SwerveDrive *factoryDrive = GetSwerveDrive();
     ASSERT_NE(factoryDrive, nullptr);
 
-    factoryDrive->Drive({1_mps, 0_mps, 0_rad_per_s});
+    // Translation plus rotation gives every module a different speed and angle
+    factoryDrive->Drive({1_mps, 0_mps, 1_rad_per_s});
     for (int i = 0; i < k_SettleTicks; i++)
     {
         ctre::phoenix::unmanaged::FeedEnable(100);
@@ -255,7 +259,73 @@ TEST(SwerveDriveFactoryTest, GetSwerveDriveBuildsAWorkingDrive)
         std::this_thread::sleep_for(std::chrono::duration<double>(SwerveModuleConstants::k_SimLoopPeriod.value()));
     }
     EXPECT_NEAR(factoryDrive->GetChassisSpeeds().vx.value(), 1.0, 0.1);
+    EXPECT_NEAR(factoryDrive->GetChassisSpeeds().omega.value(), 1.0, 0.15);
+
+    // Each module publishes its own measurements under its own name, so this checks that the
+    // module named FrontLeft is the one in the front-left slot, and so on
+    const std::string_view names[4] = {DriveConstants::k_FrontLeftModuleName, DriveConstants::k_FrontRightModuleName,
+                                       DriveConstants::k_BackLeftModuleName, DriveConstants::k_BackRightModuleName};
+    for (size_t i = 0; i < 4; i++)
+    {
+        const auto &offset = DriveConstants::k_ModuleOffsets[i];
+        const double wx = 1.0 - 1.0 * offset.y;
+        const double wy = 0.0 + 1.0 * offset.x;
+        const std::string prefix = std::string(SwerveModuleConstants::k_DashboardPrefix) + std::string(names[i]);
+        const double speed = frc::SmartDashboard::GetNumber(prefix + std::string(SwerveModuleConstants::k_VelocityMpsKey), 999);
+        const double angle = frc::SmartDashboard::GetNumber(prefix + std::string(SwerveModuleConstants::k_ReportedAngleKey), 999);
+
+        EXPECT_NEAR(std::abs(speed), std::hypot(wx, wy), 0.1) << names[i];
+        EXPECT_LT(AngleErrorMod180(frc::Rotation2d{units::degree_t{angle}}, std::atan2(wy, wx) * 180.0 / 3.14159265358979323846), 3.0)
+            << names[i];
+    }
 
     factoryDrive->Stop();
     delete factoryDrive;
+}
+
+TEST_F(SwerveDriveSimTest, StopAfterOverMaxTargetBrakesImmediately)
+{
+    // The limiter must ramp toward what the wheels can actually do. Otherwise it winds up toward
+    // 10 m/s and Stop() leaves the robot at full speed until it unwinds.
+    drive->Drive({10_mps, 0_mps, 0_rad_per_s});
+    Step(300);
+    drive->Stop();
+    Step(25); // 0.5 s
+
+    const double expectedMax =
+        DriveConstants::k_maxTranslationalVelocity.value() - DriveConstants::k_maxAcceleration.value() * 0.5;
+    EXPECT_LT(Measured().vx.value(), expectedMax + 0.3);
+}
+
+TEST_F(SwerveDriveSimTest, RotationIsCappedAtMaxRotationalVelocity)
+{
+    drive->Drive({0_mps, 0_mps, 20_rad_per_s});
+    Step(k_SettleTicks);
+
+    EXPECT_LT(Measured().omega.value(), DriveConstants::k_maxRotationalVelocity.value() + 0.3);
+    EXPECT_GT(Measured().omega.value(), DriveConstants::k_maxRotationalVelocity.value() - 0.5);
+}
+
+TEST_F(SwerveDriveSimTest, EachPhysicalModuleGetsItsOwnCommand)
+{
+    // Translation plus rotation gives every module a different speed and angle. Reading the
+    // physical modules (not the drive's getters) catches modules wired in the wrong order.
+    // For module offset (x, y): wheel velocity = (vx - omega * y, vy + omega * x).
+    drive->Drive({1_mps, 0_mps, 1_rad_per_s});
+    Step(k_SettleTicks);
+
+    SwerveModule *modules[4] = {fl, fr, bl, br};
+    const char *names[4] = {"FL", "FR", "BL", "BR"};
+    for (size_t i = 0; i < 4; i++)
+    {
+        const auto &offset = DriveConstants::k_ModuleOffsets[i];
+        const double wx = 1.0 - 1.0 * offset.y;
+        const double wy = 0.0 + 1.0 * offset.x;
+        const double expectedSpeed = std::hypot(wx, wy);
+        const double expectedAngle = std::atan2(wy, wx) * 180.0 / 3.14159265358979323846;
+
+        const auto state = modules[i]->GetCurrentState();
+        EXPECT_NEAR(std::abs(state.speed.value()), expectedSpeed, 0.1) << names[i];
+        EXPECT_LT(AngleErrorMod180(state.angle, expectedAngle), 3.0) << names[i];
+    }
 }

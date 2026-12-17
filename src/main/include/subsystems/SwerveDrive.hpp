@@ -74,6 +74,10 @@ public:
    *
    * Each wheel points along the line from the robot's center through it. Holds until the next
    * Drive() or Stop(), or until the robot is disabled.
+   *
+   * The default command calls Stop() every loop, which releases the lock. To hold an X, call this
+   * every loop from a command that requires the drive, e.g. frc2::cmd::Run([&]{ drive.XLock(); },
+   * {&drive}) bound with WhileTrue. A one-shot command holds it for a single loop only.
    */
   void XLock();
 
@@ -97,6 +101,14 @@ public:
   const frc::SwerveDriveKinematics<4> &GetKinematics() const;
 
 private:
+  /**
+   * @brief The closest chassis speeds to the target that the drive can actually produce.
+   *
+   * Caps rotation at k_maxRotationalVelocity and translation at k_maxTranslationalVelocity, then
+   * scales the result down so no wheel exceeds k_maxTranslationalVelocity.
+   */
+  frc::ChassisSpeeds Achievable(const frc::ChassisSpeeds &target) const;
+
   /// @brief The four modules in order front-left, front-right, back-left, back-right
   std::array<SwerveModule *, 4> m_modules;
 
