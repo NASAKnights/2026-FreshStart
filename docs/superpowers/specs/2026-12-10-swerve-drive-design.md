@@ -119,7 +119,10 @@ deliberately conservative for first hardware runs.
      is the re-seed, so enabling never starts from a stale command.)
   2. If XLock is active: set each module to zero speed at the angle of its translation from center (radial, so the
      four wheels form an X), bypassing the limiter.
-  3. Otherwise **limit**: the change in the (vx, vy) *vector* from the last commanded speeds is limited in
+  3. Otherwise **limit**, toward the *achievable* target: rotation capped at `k_maxRotationalVelocity`,
+     translation at `k_maxTranslationalVelocity`, then scaled so no wheel exceeds the wheel ceiling.
+     (Amended after the final review: limiting toward an unreachable target wound up and delayed braking
+     after `Stop()` by up to 2 s.) The change in the (vx, vy) *vector* from the last commanded speeds is limited in
      magnitude to `maxAcceleration × dt`; omega's change is limited to `maxAngularAcceleration × dt`. The same limit
      applies when accelerating and braking. The limited result becomes the new last commanded speeds.
   4. **Desaturate** the module states to the physical max speeds, then call `SetDesiredState` on each module.
@@ -127,7 +130,9 @@ deliberately conservative for first hardware runs.
   6. Publish telemetry.
 - `SimulationPeriodic()` ticks the four module sims.
 - `Stop()` = `Drive({0,0,0})` (the limiter then brakes at `maxAcceleration`).
-- `XLock()`: set the XLock flag; the drive holds the X until the next `Drive()`/`Stop()`.
+- `XLock()`: set the XLock flag; the drive holds the X until the next `Drive()`/`Stop()`. Because the
+  default command calls `Stop()` every loop, holding an X means calling `XLock()` every loop from a
+  command that requires the drive (e.g. bound with `WhileTrue`).
 - `ZeroEncoders()`: calls `SetEncoderZero()` on all four modules. The dashboard button calls this.
 - Getters: `GetModuleStates()`, `GetModulePositions()`, `GetChassisSpeeds()` (measured, via kinematics),
   `GetKinematics()`. Each module array is in FL, FR, BL, BR order.
@@ -205,7 +210,9 @@ commands. Heading simulation belongs to the later gyro/odometry class.
 - Telemetry uses NetworkTables `StructArrayPublisher<frc::SwerveModuleState>` and a `StructPublisher<ChassisSpeeds>`,
   as Rebuilt does, under the `Swerve/` prefix.
 - Desaturation uses `k_maxTranslationalVelocity` (4 m/s) as the wheel speed ceiling.
-- The last commanded speeds stored by the limiter are the limited pre-desaturation command.
+- ~~The last commanded speeds stored by the limiter are the limited pre-desaturation command.~~
+  Superseded after the final review: the limiter ramps toward the achievable target instead (see
+  Control flow step 3).
 - XLock angles are radial (angle of each module's translation from center).
 - Telemetry key names are left to the builder, following existing `Swerve/` conventions.
 - Status: not committed yet; the doc is a draft until you approve it.
