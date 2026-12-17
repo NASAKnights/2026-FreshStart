@@ -9,11 +9,7 @@
 
 RobotContainer::RobotContainer() {
   // Initialize all of your commands and subsystems here
-  // Add each module here as it is built. Everything else loops over this list.
-  m_modules.push_back(GetFrontLeftSwerveModule());
-  m_modules.push_back(GetFrontRightSwerveModule());
-  m_modules.push_back(GetBackLeftSwerveModule());
-  m_modules.push_back(GetBackRightSwerveModule());
+  m_drive = GetSwerveDrive();
 
   // Configure the button bindings
   ConfigureBindings();

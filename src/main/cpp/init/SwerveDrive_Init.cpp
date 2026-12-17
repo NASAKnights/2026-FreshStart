@@ -46,8 +46,14 @@ static void applyCANCoderConfig(ctre::phoenix6::hardware::CANcoder &encoder);
 
 SwerveDrive *GetSwerveDrive()
 {
-    // Not built yet. Only the front left module exists for now; see GetFrontLeftSwerveModule().
-    return NULL;
+    // The modules are never freed: like the hardware they wrap, they live as long as the program,
+    // which the drive (holding references to them) requires.
+    SwerveModule *frontLeft = GetFrontLeftSwerveModule();
+    SwerveModule *frontRight = GetFrontRightSwerveModule();
+    SwerveModule *backLeft = GetBackLeftSwerveModule();
+    SwerveModule *backRight = GetBackRightSwerveModule();
+
+    return new SwerveDrive(*frontLeft, *frontRight, *backLeft, *backRight);
 }
 
 ctre::phoenix6::configs::TalonFXConfiguration getDriveMotorConfig()

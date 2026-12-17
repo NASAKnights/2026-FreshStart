@@ -5,76 +5,41 @@
 #include "RobotContainer.h"
 
 #include <frc/DriverStation.h>
-#include <frc/RobotBase.h>
 #include <frc/smartdashboard/SmartDashboard.h>
-#include <frc/geometry/Rotation2d.h>
-#include <frc/kinematics/SwerveModuleState.h>
+#include <frc2/command/button/Trigger.h>
 
 void RobotContainer::ConfigureBindings() {
+  // With no other command running, the drive is told to stop (it slows down at the
+  // maximum acceleration).
+  m_drive->SetDefaultCommand(frc2::cmd::Run([this] { m_drive->Stop(); }, {m_drive}).WithName("Stop"));
+
   // Dashboard button: point every wheel straight ahead, then press this to set the CANcoder zero.
   // Allowed while disabled, since that is when you would do it.
-  m_zeroEncodersCommand = frc2::cmd::RunOnce([this] {
-                                for (auto* module : m_modules) {
-                                  module->SetEncoderZero();
-                                }
-                              })
+  m_zeroEncodersCommand = frc2::cmd::RunOnce([this] { m_drive->ZeroEncoders(); })
                               .IgnoringDisable(true)
                               .WithName("Zero Encoders");
   frc::SmartDashboard::PutData("Swerve/Zero Encoders", m_zeroEncodersCommand.get());
+
+  // TEMPORARY: run the demo while teleop is enabled. Remove when joystick control exists.
+  frc2::Trigger([] { return frc::DriverStation::IsTeleopEnabled(); }).WhileTrue(MakeDemoCommand());
 }
 
-void RobotContainer::Periodic() {
-  DemoPeriodic();
-  for (auto* module : m_modules) {
-    module->SwerveModulePeriodic();
-  }
-}
-
-void RobotContainer::SimulationPeriodic() {
-  for (auto* module : m_modules) {
-    module->SimulationPeriodic();
-  }
-}
-
-// TEMPORARY: remove when button bindings exist.
-void RobotContainer::DemoPeriodic() {
-  // On a real robot, only run while enabled in teleop. When that stops, stop the wheel and
-  // rewind the demo so it starts from the first (slowest) step on the next enable.
-  if constexpr (!frc::RobotBase::IsSimulation()) {
-    if (!frc::DriverStation::IsTeleopEnabled()) {
-      if (m_demoStarted) {
-        for (auto* module : m_modules) {
-          module->Reset();
-        }
-        m_demoStarted = false;
+// TEMPORARY: remove when joystick control exists.
+frc2::CommandPtr RobotContainer::MakeDemoCommand() {
+  // A command that requires the drive, so the default Stop command does not override it.
+  // Each step lasts k_DemoStepPeriod, and the demo starts over from the first step every time
+  // it starts.
+  return frc2::cmd::Run(
+             [this] {
+               if (m_demoTimer.AdvanceIfElapsed(DemoConstants::k_DemoStepPeriod)) {
+                 m_demoStep++;
+               }
+               m_drive->Drive(DemoConstants::k_DemoSteps[m_demoStep % DemoConstants::k_DemoSteps.size()]);
+             },
+             {m_drive})
+      .BeforeStarting([this] {
         m_demoStep = 0;
-      }
-      return;
-    }
-  }
-
-  // First time through: start the timer and apply the first step
-  if (!m_demoStarted) {
-    m_demoStarted = true;
-    m_demoTimer.Restart();
-    ApplyDemoStep();
-    return;
-  }
-
-  // Move to the next step each time the step period passes
-  if (m_demoTimer.AdvanceIfElapsed(DemoConstants::k_DemoStepPeriod)) {
-    m_demoStep++;
-    ApplyDemoStep();
-  }
-}
-
-void RobotContainer::ApplyDemoStep() {
-  // Speed and angle advance together. The lists have different lengths, so every
-  // speed ends up paired with every angle before the pattern repeats.
-  const auto speed = DemoConstants::k_DemoSpeeds[m_demoStep % DemoConstants::k_DemoSpeeds.size()];
-  const auto angle = DemoConstants::k_DemoAngles[m_demoStep % DemoConstants::k_DemoAngles.size()];
-
-  for (auto* module : m_modules) {
-    module->SetDesiredState({speed, frc::Rotation2d{angle}});
-  }
+        m_demoTimer.Restart();
+      })
+      .WithName("TEMPORARY Demo");
 }

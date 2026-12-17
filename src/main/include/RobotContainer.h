@@ -4,15 +4,14 @@
 
 #pragma once
 
-#include <vector>
+#include <cstddef>
 
 #include <frc/Timer.h>
 #include <frc2/command/CommandPtr.h>
 #include <frc2/command/Commands.h>
-#include <frc2/command/button/CommandXboxController.h>
 
 #include "Constants.hpp"
-#include "subsystems/SwerveModule.hpp"
+#include "subsystems/SwerveDrive.hpp"
 
 /**
  * This class is where the bulk of the robot should be declared.  Since
@@ -25,29 +24,19 @@ class RobotContainer {
  public:
   RobotContainer();
 
-  /// Called every robot loop. Runs the parts that the command scheduler does not.
-  void Periodic();
-
-  /// Called every robot loop in simulation. Steps the physics simulation.
-  void SimulationPeriodic();
-
  private:
-  // Replace with CommandPS4Controller or CommandJoystick if needed
-
   // The robot's subsystems are defined here...
-  // Every swerve module on the robot. All of them get the same commands.
-  std::vector<SwerveModule*> m_modules;
+  // The drivebase. The command scheduler runs it (and its modules) every loop.
+  SwerveDrive* m_drive;
 
-  // Dashboard button (shows up in Glass) that captures the current wheel angle as zero
+  // Dashboard button (shows up in Glass) that captures the current wheel angles as zero
   frc2::CommandPtr m_zeroEncodersCommand{frc2::cmd::None()};
 
   void ConfigureBindings();
 
-  // TEMPORARY: demo loop that cycles the module through speeds and angles in simulation.
-  // Remove when button bindings exist.
-  void DemoPeriodic();
-  void ApplyDemoStep();
+  // TEMPORARY: demo that drives the chassis through a few slow motions while teleop is
+  // enabled. Remove when joystick control exists.
+  frc2::CommandPtr MakeDemoCommand();
   frc::Timer m_demoTimer;
   size_t m_demoStep = 0;
-  bool m_demoStarted = false;
 };

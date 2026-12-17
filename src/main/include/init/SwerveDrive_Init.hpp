@@ -7,6 +7,8 @@
 #include "subsystems/SwerveDrive.hpp"
 #include "subsystems/SwerveModule.hpp"
 
+/// @brief Builds the four swerve modules and the drive around them. Ownership of the drive
+/// passes to the caller; the modules live for the rest of the program.
 SwerveDrive* GetSwerveDrive();
 
 /// @brief Builds and configures the front left swerve module. Ownership passes to the caller.

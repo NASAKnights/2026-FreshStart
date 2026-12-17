@@ -17,7 +17,6 @@ Robot::Robot() {}
  * LiveWindow and SmartDashboard integrated updating.
  */
 void Robot::RobotPeriodic() {
-  m_container.Periodic();
   frc2::CommandScheduler::GetInstance().Run();
 }
 
@@ -64,9 +63,7 @@ void Robot::SimulationInit() {}
 /**
  * This function is called periodically whilst in simulation.
  */
-void Robot::SimulationPeriodic() {
-  m_container.SimulationPeriodic();
-}
+void Robot::SimulationPeriodic() {}
 
 #ifndef RUNNING_FRC_TESTS
 int main() {

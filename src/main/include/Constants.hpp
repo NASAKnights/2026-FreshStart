@@ -19,6 +19,7 @@
 #include <string>
 #include <string_view>
 #include <ctre/phoenix6/signals/SpnEnums.hpp>
+#include <frc/kinematics/ChassisSpeeds.h>
 #include <units/acceleration.h>
 #include <units/angle.h>
 #include <units/angular_acceleration.h>
@@ -164,16 +165,16 @@ namespace SwerveModuleConstants {
     inline constexpr units::second_t k_SimLoopPeriod{0.02};
 } // namespace SwerveModuleConstants
 
-// TEMPORARY: values for the simulation demo loop. Remove when button bindings exist.
+// TEMPORARY: values for the chassis demo. Remove when joystick control exists.
 namespace DemoConstants {
-    // Evenly spaced steps, capped at 1.0 m/s for the first hardware runs.
-    // All positive so a direction change is obvious
-    inline constexpr std::array<units::meters_per_second_t, 5> k_DemoSpeeds{
-        0.2_mps, 0.4_mps, 0.6_mps, 0.8_mps, 1.0_mps};
-
-    // 45 -> -135 is a 180 degree jump, to check the wheel reverses instead of rotating
-    inline constexpr std::array<units::degree_t, 6> k_DemoAngles{
-        0_deg, 90_deg, 180_deg, -90_deg, 45_deg, -135_deg};
+    // Robot-relative chassis speeds, one per step: forward, left, backward, right, then
+    // rotate counter-clockwise. Kept slow (well under 1 m/s and 1 rad/s) for first hardware runs.
+    inline constexpr std::array<frc::ChassisSpeeds, 5> k_DemoSteps{{
+        {0.5_mps, 0_mps, 0_rad_per_s},
+        {0_mps, 0.5_mps, 0_rad_per_s},
+        {-0.5_mps, 0_mps, 0_rad_per_s},
+        {0_mps, -0.5_mps, 0_rad_per_s},
+        {0_mps, 0_mps, 0.5_rad_per_s}}};
 
     inline constexpr units::second_t k_DemoStepPeriod{2.0};
 } // namespace DemoConstants

@@ -236,3 +236,26 @@ TEST_F(SwerveDriveSimTest, ZeroEncodersKeepsWheelsStraight)
         EXPECT_LT(AngleErrorMod180(state.angle, 0.0), 5.0);
     }
 }
+
+TEST(SwerveDriveFactoryTest, GetSwerveDriveBuildsAWorkingDrive)
+{
+    frc::sim::DriverStationSim::SetEnabled(true);
+    frc::sim::DriverStationSim::NotifyNewData();
+
+    // The factory's modules live for the whole program, like on the robot
+    SwerveDrive *factoryDrive = GetSwerveDrive();
+    ASSERT_NE(factoryDrive, nullptr);
+
+    factoryDrive->Drive({1_mps, 0_mps, 0_rad_per_s});
+    for (int i = 0; i < k_SettleTicks; i++)
+    {
+        ctre::phoenix::unmanaged::FeedEnable(100);
+        factoryDrive->Periodic();
+        factoryDrive->SimulationPeriodic();
+        std::this_thread::sleep_for(std::chrono::duration<double>(SwerveModuleConstants::k_SimLoopPeriod.value()));
+    }
+    EXPECT_NEAR(factoryDrive->GetChassisSpeeds().vx.value(), 1.0, 0.1);
+
+    factoryDrive->Stop();
+    delete factoryDrive;
+}
